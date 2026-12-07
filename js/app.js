@@ -74,9 +74,33 @@ function dir(leg){
 function towards(leg){const d=dir(leg);return d.ring?(d.fwd?'anticlockwise':'clockwise'):'towards '+d.dest}
 
 /* view box pan / zoom */
+svg.querySelectorAll('circle.st[stroke="#1d1d1f"]').forEach(c=>{c.classList.add('xc');c.dataset.r0=20;c.dataset.w0=7});
+const LBL=[...svg.querySelectorAll('text[data-st]')].map(el=>{const n=el.dataset.st,st=D.st[n],x=+el.getAttribute('x'),y=+el.getAttribute('y');let ux=x-(st?st.x:x),uy=y-(st?st.y:y);const L=Math.hypot(ux,uy)||1;return {el,x,y,ux:ux/L,uy:uy/L,ix:el.classList.contains('ix'),n:st?st.l.length:0}});
 const W=D.W,H=D.H;svg.removeAttribute('width');svg.removeAttribute('height');
 let vb={x:0,y:0,w:W,h:H};
-const setVB=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+/* station names keep a readable on-screen size at every zoom; when zoomed far out only interchange names show */
+function sizeLabels(){const r=svg.getBoundingClientRect();if(!r.width)return;const k=Math.max(vb.w/r.width,vb.h/r.height);
+  const sn=Math.max(28,13*k),ix=Math.max(30,14.5*k);svg.style.setProperty('--fsn',sn.toFixed(1)+'px');svg.style.setProperty('--fix',ix.toFixed(1)+'px');
+  svg.classList.toggle('far',sn>46);svg.classList.toggle('vfar',ix>150);
+  /* interchange rings and route markers grow when zoomed out so they stay visible */
+  const f=Math.max(1,k/4.5);svg.querySelectorAll('[data-r0]').forEach(c=>{c.setAttribute('r',(c.dataset.r0*f).toFixed(1));c.setAttribute('stroke-width',(c.dataset.w0*f).toFixed(1))});
+  /* push interchange names out past their grown rings */
+  const push=20*(f-1)+(ix-30)*.15;
+  LBL.forEach(t=>{if(!t.ix)return;t.el.setAttribute('x',(t.x+t.ux*push).toFixed(1));t.el.setAttribute('y',(t.y+t.uy*push).toFixed(1))});
+  clearTimeout(cullT);cullT=setTimeout(cull,90)}
+let cullT=0;
+/* hide names that would overlap a more important one */
+function cull(){LBL.forEach(t=>t.el.classList.remove('cull'));const keep=[];
+  const pr=t=>(t.el.classList.contains('key')?1000:0)+(t.el.classList.contains('on')?100:0)+(t.ix?10:0)+t.n;
+  const hit=(A,B)=>A.some(a=>B.some(b=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t));
+  [...LBL].sort((a,b)=>pr(b)-pr(a)).forEach(t=>{if(getComputedStyle(t.el).display==='none')return;const r=t.el.getBoundingClientRect();if(!r.width)return;
+    let boxes;const m=/rotate\(\s*(-?[\d.]+)/.exec(t.el.getAttribute('transform')||'');
+    if(!m||Math.abs(+m[1])<8)boxes=[{l:r.left-2,t:r.top-1,r:r.right+2,b:r.bottom+1}];
+    else{/* a turned name: cover its slanted line with small boxes */const ang=+m[1],down=(ang>0)!==(Math.abs(ang)>90),fs=parseFloat(getComputedStyle(t.el).fontSize)||12,
+      h=Math.min(r.width,r.height,fs*t.el.getScreenCTM().a*.9),N=Math.max(2,Math.ceil(Math.hypot(r.width,r.height)/h));boxes=[];
+      for(let i=0;i<=N;i++){const f=i/N,x=r.left+r.width*f,y=down?r.top+r.height*f:r.bottom-r.height*f;boxes.push({l:x-h/2,t:y-h/2,r:x+h/2,b:y+h/2})}}
+    if(hit(boxes,keep))t.el.classList.add('cull');else keep.push(...boxes)})}
+const setVB=()=>{svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);sizeLabels()};
 function fitBox(x0,y0,x1,y1,pad){const r=svg.getBoundingClientRect(),ar=r.width/r.height||1;let w=x1-x0+pad*2,h=y1-y0+pad*2;if(w/h>ar)h=w/ar;else w=h*ar;vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w,h};setVB()}
 const fitAll=()=>fitBox(150,300,W-250,H-200,40);
 const toSvg=(cx,cy)=>{const r=svg.getBoundingClientRect(),s=Math.max(vb.w/r.width,vb.h/r.height);const ox=(r.width*s-vb.w)/2,oy=(r.height*s-vb.h)/2;return {x:vb.x-ox+(cx-r.left)*s,y:vb.y-oy+(cy-r.top)*s,s}};
@@ -98,13 +122,16 @@ $('zfit').onclick=()=>{if(current)showRoute(current);else fitAll()};
 
 /* highlight */
 const ov=document.createElementNS('http://www.w3.org/2000/svg','g');svg.appendChild(ov);
-function clearHi(){svg.classList.remove('dim');svg.querySelectorAll('.on').forEach(n=>n.classList.remove('on'));ov.innerHTML='';document.querySelectorAll('.lrow').forEach(b=>b.setAttribute('aria-pressed','false'))}
+function clearHi(){svg.classList.remove('dim');svg.querySelectorAll('.on,.key').forEach(n=>n.classList.remove('on','key'));ov.innerHTML='';document.querySelectorAll('.lrow').forEach(b=>b.setAttribute('aria-pressed','false'))}
 function mark(stations){svg.classList.add('dim');svg.querySelectorAll('[data-st]').forEach(n=>{if(stations.has(n.dataset.st))n.classList.add('on')})}
 function drawEdges(eis){let u='',h='';for(const ei of eis){const e=D.edges[ei];const d='M'+e.p.map(p=>p.join(' ')).join(' L');
   if(e.k==='walk')h+=`<path d="${d}" fill="none" stroke="#15171a" stroke-width="8" stroke-dasharray="10 10" stroke-linecap="round"/>`;
   else{u+=`<path d="${d}" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`;h+=`<path d="${d}" fill="none" stroke="${COL[e.k]}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`}}
   ov.insertAdjacentHTML('beforeend',u+h)}
-function dotsAt(list,big){ov.insertAdjacentHTML('beforeend',list.map((n,i)=>{const s=D.st[n];const r=big.has(n)?16:9;return `<circle class="on" data-st="${esc(n)}" cx="${s.x}" cy="${s.y}" r="${r}" fill="#fff" stroke="#15171a" stroke-width="${big.has(n)?6:4}"/>`}).join(''))}
+function dotsAt(list,big){ov.insertAdjacentHTML('beforeend',list.map((n,i)=>{const s=D.st[n];const r=big.has(n)?16:9,w=big.has(n)?6:4;return `<circle class="on" data-st="${esc(n)}" cx="${s.x}" cy="${s.y}" r="${r}" data-r0="${r}" data-w0="${w}" fill="#fff" stroke="#15171a" stroke-width="${w}"/>`}).join(''))}
+function junctions(legs){let h='';legs.forEach((l,i)=>{if(!i)return;const p=legs[i-1];const n=l.stops[0],s=D.st[n];const a=COL[p.k],b=COL[l.k];
+  h+=`<circle class="on halo" data-st="${esc(n)}" cx="${s.x}" cy="${s.y}" r="42" data-r0="42" data-w0="12" fill="#fff" stroke="${b}" stroke-width="12"/><circle class="on halo" data-st="${esc(n)}" cx="${s.x}" cy="${s.y}" r="27" data-r0="27" data-w0="10" fill="#fff" stroke="${a}" stroke-width="10"/><circle class="on" data-st="${esc(n)}" cx="${s.x}" cy="${s.y}" r="10" data-r0="10" data-w0="1" fill="#15171a" stroke="none" stroke-width="1"/>`});
+  ov.insertAdjacentHTML('beforeend',h)}
 document.querySelectorAll('.lrow').forEach(b=>b.onclick=()=>{const k=b.dataset.line,was=b.getAttribute('aria-pressed')==='true';clearHi();current=null;$('res').innerHTML='';if(was){return}
   b.setAttribute('aria-pressed','true');const eis=D.edges.map((e,i)=>e.k===k?i:-1).filter(i=>i>=0);drawEdges(eis);
   const st=new Set(names.filter(n=>D.st[n].l.includes(k)));mark(st);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.forEach(n=>{const s=D.st[n];x0=Math.min(x0,s.x);y0=Math.min(y0,s.y);x1=Math.max(x1,s.x);y1=Math.max(y1,s.y)});fitBox(x0,y0,x1,y1,260);
@@ -158,7 +185,7 @@ function plan(){clearHi();current=null;const res=$('res');
     if(l.k==='walk'){h+=`<li class="leg walk"><span class="dot"></span><h3>${esc(a)}</h3><p>Walk to ${esc(b)} (connected by walkway)</p></li>`;return}
     const n=l.stops.length-1;
     const rows=l.eis.map((ei,j)=>{const e=D.edges[ei];return `<tr><td>${esc(l.stops[j+1])}</td><td>${e.est?'≈ ':''}${km(e.d)}</td><td>${e.est?'≈ ':''}${dur(e.t)}</td></tr>`}).join('');
-    h+=`<li class="leg" style="--c:${COL[l.k]}"><span class="dot"></span><h3>${i===0?'Board at ':'Change at '}${esc(a)}</h3><span class="ln"><i>${esc(NAMES[l.k][0])}</i>${esc(NAMES[l.k][1])}</span>${dirBox(l)}<p>Ride ${n} stop${n>1?'s':''} to ${esc(b)} · ${l.est?'≈ ':''}${km(l.d)} · ${l.est?'≈ ':''}${Math.max(1,Math.round(l.t/60))} min</p><details${n<=3?' open':''}><summary>Time and distance between stations</summary><table class="hop"><thead><tr><th>Next station</th><th>Distance</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></details></li>`});
+    h+=`<li class="leg${i?' chg':''}" style="--c:${COL[l.k]};--p:${i?COL[legs[i-1].k]:COL[l.k]}"><span class="dot"></span><h3>${i===0?'Board at ':'Change at '}${esc(a)}${i?'<span class="tag">Change platform</span>':''}</h3><span class="ln"><i>${esc(NAMES[l.k][0])}</i>${esc(NAMES[l.k][1])}</span>${dirBox(l)}<p>Ride ${n} stop${n>1?'s':''} to ${esc(b)} · ${l.est?'≈ ':''}${km(l.d)} · ${l.est?'≈ ':''}${Math.max(1,Math.round(l.t/60))} min</p><details${n<=3?' open':''}><summary>Time and distance between stations</summary><table class="hop"><thead><tr><th>Next station</th><th>Distance</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></details></li>`});
   h+=`</ol><div class="end"><span class="dot"></span><h3>Arrive at ${esc(sel.to)}</h3></div>`;res.innerHTML=h}
 function dirBox(l){const d=dir(l),n1=l.stops[1],n2=l.stops[2];
   const next=`Next stop ${esc(n1)}${n2?`, then ${esc(n2)}`:''}`;
@@ -172,8 +199,8 @@ function arrows(legs){let h='';for(const l of legs){if(l.k==='walk')continue;l.e
     h+=`<path d="M-10 -12 L5 0 L-10 12" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>`})}
   ov.insertAdjacentHTML('beforeend',h)}
 function showRoute(legs){clearHi();const eis=legs.flatMap(l=>l.eis);drawEdges(eis);arrows(legs);const all=new Set(legs.flatMap(l=>l.stops));mark(all);
-  const big=new Set([sel.from,sel.to,...legs.slice(1).map(l=>l.stops[0])]);dotsAt([...all],big);
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;all.forEach(n=>{const s=D.st[n];x0=Math.min(x0,s.x);y0=Math.min(y0,s.y);x1=Math.max(x1,s.x);y1=Math.max(y1,s.y)});fitBox(x0,y0,x1,y1,innerWidth<=820?420:300)}
+  const big=new Set([sel.from,sel.to,...legs.slice(1).map(l=>l.stops[0])]);dotsAt([...all],big);junctions(legs);svg.querySelectorAll('text[data-st]').forEach(t=>{if(big.has(t.dataset.st))t.classList.add('key')});
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;all.forEach(n=>{const s=D.st[n];x0=Math.min(x0,s.x);y0=Math.min(y0,s.y);x1=Math.max(x1,s.x);y1=Math.max(y1,s.y)});fitBox(x0,y0,x1,y1,innerWidth<=820?420:300);sizeLabels()}
 
 /* light / dark toggle (same 'theme' key as sumegh.in) */
 const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');

@@ -114,8 +114,10 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 @media print{.foot{display:none}}
 
 /* ---- bigger station names ---- */
-#map .sn{font-size:28px}
-#map .ix{font-size:30px}
+#map .sn{font-size:var(--fsn,28px)}
+#map .ix{font-size:var(--fix,30px)}
+#map.far text.sn:not(.on){display:none}
+#map.vfar text.ix:not(.on){display:none}
 
 /* ---- light / dark ---- */
 :root{--paper:light-dark(#FBFAF7,#15181b);--mapink:light-dark(#1d1d1f,#dfe2e6);--pop:light-dark(#ffffff,#1f2327)}
@@ -136,3 +138,10 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .card .acts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hint{background:light-dark(#fffd,#1f2327dd);color:var(--mute)}
 @media(max-width:820px){.theme{right:12px;top:10px}}
+
+/* ---- interchanges ---- */
+#map circle.xc{stroke:var(--mapink)}
+#map.dim circle.xc{opacity:.45}
+.leg.chg .dot{width:24px;height:24px;left:0;top:-1px;border:5px solid var(--c);box-shadow:0 0 0 3px var(--p);background:var(--bg)}
+.leg h3 .tag{display:inline-block;margin-left:8px;vertical-align:2px;font:600 11px/1 Inter,sans-serif;padding:4px 8px;border-radius:999px;background:var(--ink);color:var(--bg)}
+#map text.cull{display:none}
