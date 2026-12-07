@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Delhi Metro route planner and network map: routes, changes, directions, station-to-station times and distances.">
+<meta name="theme-color" content="#15171a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Delhi Metro">
+<meta property="og:title" content="Delhi Metro Planner">
+<meta property="og:description" content="Plan Delhi Metro journeys: routes, changes, which way to go, and time and distance between stations.">
+<meta property="og:image" content="icons/icon-512.png">
+<title>Delhi Metro Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&family=Instrument+Sans:wght@700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+<aside class="panel" id="panel">
+  <div class="head">
+    <h1>Delhi Metro</h1>
+    <p>Route planner and network map · as of December 2026</p>
+    <div class="stripe" id="stripe"></div>
+  </div>
+  <form class="plan" id="plan" autocomplete="off">
+    <div class="field from"><b></b><input id="from" placeholder="From station" aria-label="From station"><button type="button" class="x" data-clear="from" aria-label="Clear">×</button><div class="sug" id="sug-from"></div></div>
+    <div class="field to"><b></b><input id="to" placeholder="To station" aria-label="To station"><button type="button" class="x" data-clear="to" aria-label="Clear">×</button><div class="sug" id="sug-to"></div></div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Route preference"><button type="button" data-pref="fast" aria-pressed="true">Quickest</button><button type="button" data-pref="few" aria-pressed="false">Fewest changes</button></div>
+      <button type="button" class="swap" id="swap" aria-label="Swap from and to">⇅ Swap</button>
+    </div>
+  </form>
+  <section class="res" id="res" aria-live="polite"></section>
+  <section class="lines"><h2>Lines — tap to highlight</h2><div id="lines"></div>
+  <p class="note">Unofficial map. Times and distances between stations come from DMRC’s open timetable data (2023). Sections opened since then are estimated from their official length and marked ≈. Not shown yet: Golden Line and the remaining Magenta Line extensions, still under construction.</p></section>
+  <footer class="foot"><a class="sig" href="https://sumeghp.github.io/" target="_blank" rel="noopener" aria-label="Homepage"><span class="plane" aria-hidden="true"></span><span class="word" aria-hidden="true">sumegh p<span>.</span></span></a></footer>
+</aside>
+<main class="mapwrap" id="wrap">
+  <div class="hint" id="hint">Drag to move · scroll or pinch to zoom · tap a station</div>
+  <div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show whole map" style="font-size:16px">⤢</button></div>
+  <div id="mapslot"></div>
+  <div class="card" id="card"><button class="close" id="cclose" aria-label="Close">×</button><h3 id="cname"></h3><div class="chips" id="cchips"></div><p class="nbh">Next stations</p><ul class="nb" id="cnb"></ul>
+    <div class="acts"><button id="cfrom">Start here</button><button class="pri" id="cto">Go here</button></div></div>
+</main>
+</div>
+<script src="data/network.js"></script>
+<script src="data/map.js"></script>
+<script src="js/app.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+
+</body>
+</html>

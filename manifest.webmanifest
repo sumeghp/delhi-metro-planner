@@ -1,0 +1,16 @@
+{
+  "name": "Delhi Metro Planner",
+  "short_name": "Delhi Metro",
+  "description": "Route planner and network map for the Delhi Metro: routes, changes, directions, station-to-station times and distances.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#15171a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
