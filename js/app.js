@@ -90,7 +90,7 @@ wrap.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch.d/d);pinch.d=d;moved+=99}});
 const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);wrap.classList.remove('drag');if(ptrs.size<2)pinch=null;
-  if(moved<8&&ptrs.size===0){const el=document.elementFromPoint(e.clientX,e.clientY);const st=el&&el.closest&&el.closest('[data-st]');if(st)showCard(st.dataset.st);else hideCard()}};
+  if(moved<8&&ptrs.size===0){const el=document.elementFromPoint(e.clientX,e.clientY);const st=el&&el.closest&&el.closest('[data-st]');if(st)pick(st.dataset.st);else hideCard()}};
 wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
 $('zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,.67)};
 $('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.5)};
@@ -119,6 +119,13 @@ $('cclose').onclick=hideCard;
 $('cfrom').onclick=()=>{setField('from',cardSt);hideCard()};
 $('cto').onclick=()=>{setField('to',cardSt);hideCard()};
 
+/* tap to select: first tap = start, second tap = destination, next tap starts a new trip */
+let noFit=false;
+function pick(n){
+  if(sel.from&&!sel.to&&n!==sel.from){setField('to',n);hideCard();return}
+  if(!sel.from&&sel.to&&n!==sel.to){setField('from',n);hideCard();return}
+  sel.to=null;$('to').value='';try{localStorage.setItem('dm-to','')}catch(e){}
+  noFit=true;setField('from',n);noFit=false;showCard(n)}
 /* inputs + suggestions */
 const sel={from:null,to:null};let pref='fast',current=null;
 function setField(f,n){sel[f]=n;$(f).value=n||'';try{localStorage.setItem('dm-'+f,n||'')}catch(e){}plan()}
@@ -136,8 +143,8 @@ document.querySelectorAll('[data-pref]').forEach(b=>b.onclick=()=>{pref=b.datase
 $('plan').addEventListener('submit',e=>e.preventDefault());
 
 function plan(){clearHi();current=null;const res=$('res');
-  if(!sel.from||!sel.to){res.innerHTML=`<p class="empty">${sel.from||sel.to?'Now choose the other station.':'Type a station name, or tap any station on the map and choose “Start here” or “Go here”.'}</p>`;
-    const one=sel.from||sel.to;if(one){mark(new Set([one]));dotsAt([one],new Set([one]));const s=D.st[one];fitBox(s.x,s.y,s.x,s.y,700)}return}
+  if(!sel.from||!sel.to){res.innerHTML=`<p class="empty">${sel.from||sel.to?(sel.from?'Now tap your destination on the map, or type it.':'Now tap your starting station on the map, or type it.'):'Tap a station on the map to start, then tap another for your destination. Or type a station name.'}</p>`;
+    const one=sel.from||sel.to;if(one){mark(new Set([one]));dotsAt([one],new Set([one]));const s=D.st[one];if(!noFit)fitBox(s.x,s.y,s.x,s.y,700)}return}
   if(sel.from===sel.to){res.innerHTML='<p class="empty">Start and destination are the same station.</p>';return}
   const legs=route(sel.from,sel.to,pref);if(!legs){res.innerHTML='<p class="empty">No route found.</p>';return}
   current=legs;showRoute(legs);
@@ -168,6 +175,13 @@ function showRoute(legs){clearHi();const eis=legs.flatMap(l=>l.eis);drawEdges(ei
   const big=new Set([sel.from,sel.to,...legs.slice(1).map(l=>l.stops[0])]);dotsAt([...all],big);
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;all.forEach(n=>{const s=D.st[n];x0=Math.min(x0,s.x);y0=Math.min(y0,s.y);x1=Math.max(x1,s.x);y1=Math.max(y1,s.y)});fitBox(x0,y0,x1,y1,innerWidth<=820?420:300)}
 
+/* light / dark toggle (same 'theme' key as sumegh.in) */
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':mq.matches;
+function paintTheme(){const d=isDark(),b=$('theme');b.setAttribute('aria-pressed',d);b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');b.title=b.getAttribute('aria-label');
+  document.querySelector('meta[name=theme-color]').content=d?'#121416':'#ffffff'}
+$('theme').onclick=()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}paintTheme()};
+mq.addEventListener('change',paintTheme);paintTheme();
 /* start */
 fitAll();
 try{const f=localStorage.getItem('dm-from'),t=localStorage.getItem('dm-to');if(f&&D.st[f]){sel.from=f;$('from').value=f}if(t&&D.st[t]){sel.to=t;$('to').value=t}}catch(e){}

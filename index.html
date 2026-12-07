@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Delhi Metro route planner and network map: routes, changes, directions, station-to-station times and distances.">
-<meta name="theme-color" content="#15171a">
+<meta name="theme-color" content="#ffffff">
+<script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -22,6 +23,7 @@
 <div class="app">
 <aside class="panel" id="panel">
   <div class="head">
+    <button type="button" class="theme" id="theme" aria-label="Switch to dark mode"><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button>
     <h1>Delhi Metro</h1>
     <p>Route planner and network map · as of December 2026</p>
     <div class="stripe" id="stripe"></div>
@@ -40,7 +42,7 @@
   <footer class="foot"><a class="sig" href="https://sumeghp.github.io/" target="_blank" rel="noopener" aria-label="Homepage"><span class="plane" aria-hidden="true"></span><span class="word" aria-hidden="true">sumegh p<span>.</span></span></a></footer>
 </aside>
 <main class="mapwrap" id="wrap">
-  <div class="hint" id="hint">Drag to move · scroll or pinch to zoom · tap a station</div>
+  <div class="hint" id="hint">Tap a station to start, tap another to finish · drag · pinch or scroll to zoom</div>
   <div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show whole map" style="font-size:16px">⤢</button></div>
   <div id="mapslot"></div>
   <div class="card" id="card"><button class="close" id="cclose" aria-label="Close">×</button><h3 id="cname"></h3><div class="chips" id="cchips"></div><p class="nbh">Next stations</p><ul class="nb" id="cnb"></ul>

@@ -112,3 +112,27 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .sig:hover .word,.sig:focus-visible .word{color:#F7F4EB}
 .sig:hover .word span,.sig:focus-visible .word span{color:#D39A2E}
 @media print{.foot{display:none}}
+
+/* ---- bigger station names ---- */
+#map .sn{font-size:28px}
+#map .ix{font-size:30px}
+
+/* ---- light / dark ---- */
+:root{--paper:light-dark(#FBFAF7,#15181b);--mapink:light-dark(#1d1d1f,#dfe2e6);--pop:light-dark(#ffffff,#1f2327)}
+.head{position:relative}
+.theme{position:absolute;right:16px;top:16px;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.theme:hover{background:var(--card)}
+.theme .sun{display:none}
+.theme[aria-pressed=true] .sun{display:block}.theme[aria-pressed=true] .moon{display:none}
+.head h1,.head p{padding-right:48px}
+#map text{fill:var(--mapink)}
+#map path[stroke="#D6E9F5"]{stroke:light-dark(#D6E9F5,#1c2d3a)}
+.ctl button{background:var(--pop);color:var(--ink);border-color:var(--line)}
+.card{background:var(--pop);color:var(--ink)}
+.card .chips span{background:var(--card)}
+.nbh,.nb em,.card .close{color:var(--mute)}
+.nb li{border-bottom-color:var(--line)}
+.card .acts button{background:var(--pop);color:var(--ink);border-color:var(--line)}
+.card .acts button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{background:light-dark(#fffd,#1f2327dd);color:var(--mute)}
+@media(max-width:820px){.theme{right:12px;top:10px}}
