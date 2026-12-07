@@ -1,6 +1,6 @@
 /* Delhi Metro Planner service worker: keeps the app working offline.
    Bump VERSION whenever you change any file, so visitors get the new copy. */
-const VERSION = 'dm-v1';
+const VERSION = 'dm-v2';
 const SHELL = [
   './',
   './index.html',
@@ -13,7 +13,9 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/maskable-512.png',
   './icons/apple-touch-icon.png',
-  './icons/favicon-32.png'
+  './icons/favicon-32.png',
+  './fonts/opendyslexic-latin-400-normal.woff2',
+  './fonts/opendyslexic-latin-700-normal.woff2'
 ];
 
 self.addEventListener('install', e => {

@@ -209,6 +209,10 @@ function paintTheme(){const d=isDark(),b=$('theme');b.setAttribute('aria-pressed
   document.querySelector('meta[name=theme-color]').content=d?'#121416':'#ffffff'}
 $('theme').onclick=()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}paintTheme()};
 mq.addEventListener('change',paintTheme);paintTheme();
+/* OpenDyslexic font switch */
+const dysBtn=$('dys');const paintDys=()=>dysBtn.setAttribute('aria-checked',root.dataset.dys==='on');
+dysBtn.onclick=()=>{const on=root.dataset.dys!=='on';if(on)root.dataset.dys='on';else delete root.dataset.dys;try{localStorage.setItem('dys',on?'on':'off')}catch(e){}paintDys();
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{clearTimeout(cullT);cullT=setTimeout(cull,60)})};paintDys();
 /* start */
 fitAll();
 try{const f=localStorage.getItem('dm-from'),t=localStorage.getItem('dm-to');if(f&&D.st[f]){sel.from=f;$('from').value=f}if(t&&D.st[t]){sel.to=t;$('to').value=t}}catch(e){}
